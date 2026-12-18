@@ -1,0 +1,26 @@
+# Python önbellek ve derleme dosyaları
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Sanal ortamlar
+.venv/
+venv/
+env/
+ENV/
+
+# Jupyter Notebook geçici dosyaları
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# İşletim sistemi ve IDE dosyaları
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Geçici test çıktıları (isteğe bağlı olarak outputs/ içindeki örnek çıktılar tutulabilir)
+*.tmp
+*.log
