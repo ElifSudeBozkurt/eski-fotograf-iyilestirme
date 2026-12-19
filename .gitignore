@@ -21,6 +21,8 @@ desktop.ini
 .vscode/
 .idea/
 
-# Geçici test çıktıları (isteğe bağlı olarak outputs/ içindeki örnek çıktılar tutulabilir)
+# Geçici test çıktıları ve yedekler
 *.tmp
 *.log
+*.bak
+.backups/
