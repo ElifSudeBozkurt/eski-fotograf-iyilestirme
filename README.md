@@ -2,6 +2,10 @@
 
 Görüntü İşleme dersi kapsamında Python ve Jupyter Notebook kullanılarak geliştirilen bu proje; gürültülü, kontrastı solmuş, yumuşamış ve fiziksel olarak çizilmiş eski fotoğrafları klasik sayısal görüntü işleme teknikleriyle iyileştirmeyi ve onarmayı amaçlar.
 
+![Eski Fotoğraf Onarım Stüdyosu](docs/arayuz_once_sonra.jpg)
+
+*Proje, notebook'taki teknik doğrulamanın yanında tarayıcıda çalışan etkileşimli bir arayüzle birlikte gelir: `python app.py`*
+
 ---
 
 ## Projenin Amacı
@@ -25,6 +29,7 @@ Görüntü İşleme dersi kapsamında Python ve Jupyter Notebook kullanılarak g
 | **Matplotlib** | Yan yana görsel karşılaştırmalar, yakınlaştırılmış detay (ROI) ve parlaklık histogram grafikleri |
 | **scikit-image (`skimage`)** | Sentetik referanslı değerlendirmede `PSNR` ve `SSIM` hesaplaması |
 | **`pathlib`** | İşletim sisteminden bağımsız göreli dosya ve klasör yolu yönetimi |
+| **`http.server` + HTML/CSS/JavaScript** | Ek kütüphane gerektirmeyen web arayüzü (JSON API + tarayıcı arayüzü) |
 
 ---
 
@@ -33,6 +38,11 @@ Görüntü İşleme dersi kapsamında Python ve Jupyter Notebook kullanılarak g
 ```text
 eski-fotograf-iyilestirme/
 ├── eski_fotograf_iyilestirme.ipynb   # Aşama 1–9, ince ayar, gerçek fotoğraf testi, otomatik çizik tespiti ve değerlendirme
+├── restorasyon.py                    # Yeniden kullanılabilir görüntü işleme modülü (tüm işlem hattı)
+├── app.py                            # Web arayüzü sunucusu (python app.py)
+├── arayuz/
+│   └── index.html                    # Tarayıcı arayüzü (HTML/CSS/JavaScript)
+├── docs/                             # README ekran görüntüleri
 ├── images/                           # Kullanıcı tarafından eklenecek orijinal eski fotoğraflar (ve isteğe bağlı maskeler)
 ├── outputs/                          # İşlenmiş ara/final görseller ve karşılaştırma grafikleri
 ├── requirements.txt                  # Gerekli Python paketleri
@@ -64,7 +74,17 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. VS Code Üzerinde Jupyter Notebook Kullanımı
+### 3. Web Arayüzünü Çalıştırma (Önerilen)
+
+```bash
+python app.py
+```
+
+Tarayıcı otomatik olarak `http://127.0.0.1:8000` adresinde açılır (port doluysa sıradaki boş port kullanılır). Durdurmak için terminalde `Ctrl + C`. Fotoğrafı sürükleyip bırakın veya `images/` klasöründen örnek seçin; sonuç birkaç saniye içinde sürgülü karşılaştırmada görünür.
+
+Komut satırından tek fotoğraf onarmak için: `python restorasyon.py images/foto.jpg --sararma 1 --solma 0.5`
+
+### 4. VS Code Üzerinde Jupyter Notebook Kullanımı
 
 1. Proje klasörünü VS Code ile açın ve `eski_fotograf_iyilestirme.ipynb` dosyasını seçin.
 2. Sağ üst köşedeki **Select Kernel** menüsünden proje içindeki `.venv` Python ortamını seçin.
@@ -88,7 +108,8 @@ Notebook içerisindeki işlem hattı aşağıdaki mantıksal aşamalardan oluşu
 8. **Aşama 8 — Sayısal Kalite Değerlendirmesi:** Ortalama parlaklık, kontrast (standart sapma) ve keskinlik (`Laplacian Variance`) tablolaştırılır. `PSNR` ve `SSIM` yalnızca temiz referanslı sentetik testte hesaplanır.
 9. **Aşama 9 & İnce Ayar (Bölüm 10–12):** İlk çalıştırmada düz yüzeylerde kalan tekil tuz-biber noktacıklarını gidermek için `Median Blur (3×3)` ön işlemi + yumuşatılmış `NLM (h=4, hColor=4)` + dengeli `CLAHE (clipLimit=2.2)` + `Unsharp Mask (sigma=1.0, miktar=0.60)` hibrit ayarı entegre edilir; ayrıca gerçek insan fotoğrafları için ayrılmış test akışı yer alır.
 10. **Bölüm 12 — Otomatik Çizik ve Hasar Tespiti:** Maske gerektirmeden iki dedektörle hasar maskesi çıkarılır: uzun ince çizikler için **White Top-Hat (`3×3`) + yönlü doğrusal açma** (0°–180°, 6° adımlı çizgi biçimli yapısal elemanlar), toz ve benekler için **Otsu ile koyu zemin ayrımı + robust (medyan + 5·MAD) eşik**. Parametreler görüntü boyutuna ve istatistiğine göre kendini ayarlar; maske görüntünün `%5`'ini aşarsa eşikler otomatik yükseltilir. Onarım sırası: `Median -> Inpainting (TELEA) -> NLM -> LAB/CLAHE -> Unsharp Mask`. Bölüm sonunda herhangi bir fotoğrafı tek hücrede onaran **canlı demo** bulunur.
-11. **Bölüm 13 — Akademik Değerlendirme:** Algoritmaların avantaj/dezavantajları, metriklerin yorumu ve sistemin sınırlılıkları.
+11. **Bölüm 13 — Sararma/Solma Düzeltme, Modüler Yapı ve Web Arayüzü:** Sararmış fotoğraflarda LAB uzayında **Gray-World** varsayımıyla A/B kanallarının kayması giderilir; solmuş fotoğraflarda `L` kanalına **%1–%99 yüzdelik seviye germe** uygulanır (basamaklanmayı önlemek için NLM'den önce). Tüm işlem hattı `restorasyon.py` modülüne taşınmış ve notebook ile **piksel düzeyinde aynı sonucu** verdiği bir tutarlılık testiyle doğrulanmıştır.
+12. **Bölüm 14 — Akademik Değerlendirme:** Algoritmaların avantaj/dezavantajları, metriklerin yorumu ve sistemin sınırlılıkları.
 
 ---
 
@@ -158,10 +179,34 @@ Aynı portrede hasar maskesi elle hazırlanmadan otomatik çıkarılmış ve çi
 - **Metrik Notu:** Çizikler yüksek frekanslı yapılar olduğundan onarıldıklarında `Laplacian Variance` değerinin düşmesi beklenen bir sonuçtur; parlaklık ve kontrast Bölüm 11 ile aynı düzeyde kalmıştır.
 - **Genelleme Testi:** Aynı fonksiyon farklı çözünürlüklerde (400, 800 ve 1600 piksel genişlik) ve çiziksiz temiz görüntülerde de denenmiştir; temiz görüntülerde maske `%0.3`'ün altında kalarak gereksiz onarım yapılmamıştır.
 
+### 7. Sararma ve Solma Düzeltme (Bölüm 13)
+
+Gerçek portreden kontrollü olarak üretilen sararmış ve solmuş kopyada, renk düzeltmesi olmadan yapılan onarım sarı tonu korur (LAB B sapması `+10.4`). Sararma ve solma düzeltme ile B sapması `≈ 0`'a iner ve ton aralığı açılır:
+
+![Sararma ve Solma Düzeltme](outputs/13_sararma_solma_duzeltme.png)
+
+---
+
+## Web Arayüzü: Eski Fotoğraf Onarım Stüdyosu
+
+![Maske Düzenleme](docs/arayuz_maske_duzenle.jpg)
+
+| Özellik | Açıklama |
+|---|---|
+| **Sürgülü önce/sonra** | Orijinal ve onarılmış fotoğraf üst üste; sürgü fare veya ← → tuşlarıyla kaydırılır |
+| **Canlı parametreler** | Sararma, solma, çizik eşiği, inpainting yöntemi ve yarıçapı, median, NLM, CLAHE, keskinlik |
+| **Sararma önerisi** | LAB B sapması 4'ün üzerindeyse sararma düzeltmeyi açmayı önerir |
+| **Maske düzenleme fırçası** | Kırmızı: otomatik çizik, sarı: benek, mavi: elle eklenen, gri: elle silinen. Otomatik tespitin kaçırdığı çizikler boyanır, yanlış işaretler silinir |
+| **Adımlar ve metrikler** | İşlem hattının her adımının görseli, önce/sonra metrik tablosu, maske parametreleri ve adım süreleri |
+| **Dışa aktarma** | PNG indirme veya `outputs/arayuz/` klasörüne önce/sonra görseliyle kaydetme |
+
+**Mimari:** `arayuz/index.html` ⟷ JSON API ⟷ `app.py` ⟶ `restorasyon.py`. Otomatik maske önbelleğe alınır ve yalnızca onu etkileyen ayarlar değişince yeniden hesaplanır. Arayüzde fotoğraflar hız için en uzun kenarı 1600 piksel olacak şekilde küçültülür.
+
 ---
 
 ## Sistemin Sınırlılıkları
 
 - **Otomatik Çizik Tespitinin Sınırları:** Bölüm 12'deki tespit kural tabanlıdır; çok soluk, kısa veya kavisli çizikleri kaçırabilir, düz ve ince gerçek detayları (ör. ince çubuklar) yer yer çizik sanabilir. Küçük çözünürlüklü fotoğraflarda yanlış onarımı önlemek için daha temkinli davranır. Büyük ve karmaşık kayıp alanlarda (ör. tamamen silinmiş yüz parçaları) klasik inpainting bulanık dolgu üretebilir.
+- **Renk Düzeltmenin Sınırları:** Gray-World varsayımı sahnenin ortalamasının nötr gri olduğunu kabul eder; sahne baskın biçimde tek renkliyse yanlış düzeltme yapabilir. Seviye germe gürültüyü de belirginleştirebilir.
 - **Referanssız Fotoğraflarda `PSNR` / `SSIM` Hesaplanamaması:** Gerçek eski fotoğraflarda bozulmamış orijinal kopya mevcut olmadığından `PSNR` ve `SSIM` metrikleri hesaplanmaz; bu değerler yalnızca sentetik referanslı doğrulama için geçerlidir.
 - **Klasik Yöntemlerin Kapsamı:** Sistem klasik görüntü işleme filtrelerine dayanır; otomatik yüz tanıma veya yapay zekâ tabanlı siyah-beyaz fotoğraf renklendirme iddiası taşımaz.

@@ -26,3 +26,6 @@ desktop.ini
 *.log
 *.bak
 .backups/
+
+# Web arayüzünden kaydedilen demo çıktıları
+outputs/arayuz/
